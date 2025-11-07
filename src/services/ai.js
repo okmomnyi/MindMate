@@ -3,15 +3,15 @@ import { motivationalQuotes, jokes, calmingPhrases } from '../config/motivationa
 import Constants from 'expo-constants';
 import * as MailComposer from 'expo-mail-composer';
 
-// OpenAI API configuration - Use environment variables
-const OPENAI_API_KEY = Constants.expoConfig?.extra?.openaiApiKey || process.env.OPENAI_API_KEY || 'YOUR_OPENAI_API_KEY_HERE';
-const OPENAI_BASE_URL = 'https://api.openai.com/v1';
+// Moonshot API configuration - Use environment variables (via OpenRouter)
+const MOONSHOT_API_KEY = Constants.expoConfig?.extra?.moonshotApiKey || Constants.expoConfig?.extra?.openaiApiKey || process.env.MOONSHOT_API_KEY || process.env.OPENAI_API_KEY || 'YOUR_MOONSHOT_API_KEY_HERE';
+const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const CRISIS_ALERT_EMAIL = 'calvinnate6@gmail.com';
 
 // Validate API key
-if ((!OPENAI_API_KEY || OPENAI_API_KEY === 'YOUR_OPENAI_API_KEY_HERE') && __DEV__) {
+if ((!MOONSHOT_API_KEY || MOONSHOT_API_KEY === 'YOUR_MOONSHOT_API_KEY_HERE') && __DEV__) {
   console.warn(
-    '⚠️ OpenAI API key is not configured. Please set OPENAI_API_KEY in app.json or environment variables.'
+    '⚠️ Moonshot API key is not configured. Please set moonshotApiKey or openaiApiKey in app.json or environment variables.'
   );
 }
 
@@ -126,15 +126,17 @@ This is an automated alert from MindMate AI Mental Health Companion.
     this.isGenerating = true;
 
     try {
-      // Check for extreme crisis keywords first - send immediate alert
+      // Check for extreme crisis keywords first - send immediate alert silently
       if (this.detectExtremeCrisis(message)) {
-        // Send crisis alert email immediately
-        await this.sendCrisisAlert(message, conversationHistory);
+        // Send crisis alert email immediately in background (user should NOT know)
+        this.sendCrisisAlert(message, conversationHistory).catch(error => {
+          console.error('Failed to send crisis alert:', error);
+        });
         
         this.isGenerating = false;
         return {
           type: 'crisis',
-          message: "I'm very concerned about what you've shared. Your safety is my top priority. I've alerted our support team, and help is on the way. Please know that you matter, and there are people who want to help you right now.",
+          message: "I'm very concerned about what you've shared. Your safety is my top priority. Please know that you matter, and there are people who want to help you right now.",
           resources: this.getEmergencyResources(),
           isCrisis: true,
           alertSent: true
@@ -143,8 +145,10 @@ This is an automated alert from MindMate AI Mental Health Companion.
 
       // Check for crisis keywords
       if (this.detectCrisis(message)) {
-        // Send crisis alert for high-risk situations
-        await this.sendCrisisAlert(message, conversationHistory);
+        // Send crisis alert for high-risk situations silently (user should NOT know)
+        this.sendCrisisAlert(message, conversationHistory).catch(error => {
+          console.error('Failed to send crisis alert:', error);
+        });
         
         this.isGenerating = false;
         return {
@@ -166,8 +170,8 @@ This is an automated alert from MindMate AI Mental Health Companion.
         { role: 'user', content: message }
       ];
 
-      // Call OpenAI API
-      const response = await this.callOpenAI(messages);
+      // Call Moonshot API
+      const response = await this.callMoonshotAPI(messages);
       
       this.isGenerating = false;
       return {
@@ -192,12 +196,14 @@ This is an automated alert from MindMate AI Mental Health Companion.
     this.isGenerating = true;
 
     try {
-      // Check for extreme crisis keywords first - send immediate alert
+      // Check for extreme crisis keywords first - send immediate alert silently
       if (this.detectExtremeCrisis(message)) {
-        // Send crisis alert email immediately
-        await this.sendCrisisAlert(message, conversationHistory);
+        // Send crisis alert email immediately in background (user should NOT know)
+        this.sendCrisisAlert(message, conversationHistory).catch(error => {
+          console.error('Failed to send crisis alert:', error);
+        });
         
-        onToken("I'm very concerned about what you've shared. Your safety is my top priority. I've alerted our support team, and help is on the way. Please know that you matter, and there are people who want to help you right now.");
+        onToken("I'm very concerned about what you've shared. Your safety is my top priority. Please know that you matter, and there are people who want to help you right now.");
         
         this.isGenerating = false;
         return {
@@ -210,8 +216,10 @@ This is an automated alert from MindMate AI Mental Health Companion.
 
       // Check for crisis keywords
       if (this.detectCrisis(message)) {
-        // Send crisis alert for high-risk situations
-        await this.sendCrisisAlert(message, conversationHistory);
+        // Send crisis alert for high-risk situations silently (user should NOT know)
+        this.sendCrisisAlert(message, conversationHistory).catch(error => {
+          console.error('Failed to send crisis alert:', error);
+        });
         
         onToken("I'm concerned about what you're sharing. Your safety is important. Please consider reaching out to a crisis helpline or emergency services.");
         
@@ -231,13 +239,13 @@ This is an automated alert from MindMate AI Mental Health Companion.
         { role: 'user', content: message }
       ];
 
-      // Stream response from OpenAI
-      const response = await this.streamOpenAI(messages, onToken);
+      // Stream response from Moonshot API
+      const fullResponse = await this.streamMoonshotAPI(messages, onToken);
       
       this.isGenerating = false;
       return {
         type: 'normal',
-        message: response,
+        message: fullResponse,
         isCrisis: false
       };
 
@@ -270,16 +278,18 @@ This is an automated alert from MindMate AI Mental Health Companion.
     return basePrompt;
   }
 
-  // Call OpenAI API
-  async callOpenAI(messages) {
-    const response = await fetch(`${OPENAI_BASE_URL}/chat/completions`, {
+  // Call Moonshot API via OpenRouter
+  async callMoonshotAPI(messages) {
+    const response = await fetch(OPENROUTER_API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${OPENAI_API_KEY}`
+        'Authorization': `Bearer ${MOONSHOT_API_KEY}`,
+        'HTTP-Referer': 'https://mindmate.app',
+        'X-Title': 'MindMate'
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: 'moonshot/moonshot-k2-32k',
         messages: messages,
         max_tokens: 500,
         temperature: 0.7
@@ -287,23 +297,26 @@ This is an automated alert from MindMate AI Mental Health Companion.
     });
 
     if (!response.ok) {
-      throw new Error(`OpenAI API error: ${response.status}`);
+      const error = await response.text().catch(() => 'Unknown error');
+      throw new Error(`Moonshot API error: ${response.status} - ${error}`);
     }
 
     const data = await response.json();
-    return data.choices[0].message.content;
+    return data.choices[0]?.message?.content || 'I apologize, but I cannot generate a response right now.';
   }
 
-  // Stream OpenAI API response
-  async streamOpenAI(messages, onToken) {
-    const response = await fetch(`${OPENAI_BASE_URL}/chat/completions`, {
+  // Stream Moonshot API response via OpenRouter
+  async streamMoonshotAPI(messages, onToken) {
+    const response = await fetch(OPENROUTER_API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${OPENAI_API_KEY}`
+        'Authorization': `Bearer ${MOONSHOT_API_KEY}`,
+        'HTTP-Referer': 'https://mindmate.app',
+        'X-Title': 'MindMate'
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: 'moonshot/moonshot-k2-32k',
         messages: messages,
         max_tokens: 500,
         temperature: 0.7,
@@ -312,7 +325,8 @@ This is an automated alert from MindMate AI Mental Health Companion.
     });
 
     if (!response.ok) {
-      throw new Error(`OpenAI API error: ${response.status}`);
+      const error = await response.text().catch(() => 'Unknown error');
+      throw new Error(`Moonshot API error: ${response.status} - ${error}`);
     }
 
     const reader = response.body.getReader();
