@@ -3,15 +3,16 @@ import { motivationalQuotes, jokes, calmingPhrases } from '../config/motivationa
 import Constants from 'expo-constants';
 import * as MailComposer from 'expo-mail-composer';
 
-// Moonshot API configuration - Use environment variables (via OpenRouter)
-const MOONSHOT_API_KEY = Constants.expoConfig?.extra?.moonshotApiKey || Constants.expoConfig?.extra?.openaiApiKey || process.env.MOONSHOT_API_KEY || process.env.OPENAI_API_KEY || 'YOUR_MOONSHOT_API_KEY_HERE';
+// OpenRouter API configuration for Polaris Alpha
+const OPENROUTER_API_KEY = Constants.expoConfig?.extra?.openaiApiKey || Constants.expoConfig?.extra?.openRouterApiKey || process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY || 'YOUR_OPENROUTER_API_KEY_HERE';
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const POLARIS_ALPHA_MODEL = 'openrouter/polaris-alpha';
 const CRISIS_ALERT_EMAIL = 'calvinnate6@gmail.com';
 
 // Validate API key
-if ((!MOONSHOT_API_KEY || MOONSHOT_API_KEY === 'YOUR_MOONSHOT_API_KEY_HERE') && __DEV__) {
+if ((!OPENROUTER_API_KEY || OPENROUTER_API_KEY === 'YOUR_OPENROUTER_API_KEY_HERE') && __DEV__) {
   console.warn(
-    '⚠️ Moonshot API key is not configured. Please set moonshotApiKey or openaiApiKey in app.json or environment variables.'
+    '⚠️ OpenRouter API key is not configured. Please set openaiApiKey or openRouterApiKey in app.json or environment variables.'
   );
 }
 
@@ -170,8 +171,8 @@ This is an automated alert from MindMate AI Mental Health Companion.
         { role: 'user', content: message }
       ];
 
-      // Call Moonshot API
-      const response = await this.callMoonshotAPI(messages);
+      // Call OpenRouter Polaris Alpha API
+      const response = await this.callOpenRouterAPI(messages);
       
       this.isGenerating = false;
       return {
@@ -239,8 +240,8 @@ This is an automated alert from MindMate AI Mental Health Companion.
         { role: 'user', content: message }
       ];
 
-      // Stream response from Moonshot API
-      const fullResponse = await this.streamMoonshotAPI(messages, onToken);
+      // Stream response from OpenRouter Polaris Alpha API
+      const fullResponse = await this.streamOpenRouterAPI(messages, onToken);
       
       this.isGenerating = false;
       return {
@@ -278,18 +279,18 @@ This is an automated alert from MindMate AI Mental Health Companion.
     return basePrompt;
   }
 
-  // Call Moonshot API via OpenRouter
-  async callMoonshotAPI(messages) {
+  // Call OpenRouter Polaris Alpha API
+  async callOpenRouterAPI(messages) {
     const response = await fetch(OPENROUTER_API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${MOONSHOT_API_KEY}`,
+        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
         'HTTP-Referer': 'https://mindmate.app',
         'X-Title': 'MindMate'
       },
       body: JSON.stringify({
-        model: 'moonshot/moonshot-k2-32k',
+        model: POLARIS_ALPHA_MODEL,
         messages: messages,
         max_tokens: 500,
         temperature: 0.7
@@ -298,25 +299,25 @@ This is an automated alert from MindMate AI Mental Health Companion.
 
     if (!response.ok) {
       const error = await response.text().catch(() => 'Unknown error');
-      throw new Error(`Moonshot API error: ${response.status} - ${error}`);
+      throw new Error(`OpenRouter API error: ${response.status} - ${error}`);
     }
 
     const data = await response.json();
     return data.choices[0]?.message?.content || 'I apologize, but I cannot generate a response right now.';
   }
 
-  // Stream Moonshot API response via OpenRouter
-  async streamMoonshotAPI(messages, onToken) {
+  // Stream OpenRouter Polaris Alpha API response
+  async streamOpenRouterAPI(messages, onToken) {
     const response = await fetch(OPENROUTER_API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${MOONSHOT_API_KEY}`,
+        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
         'HTTP-Referer': 'https://mindmate.app',
         'X-Title': 'MindMate'
       },
       body: JSON.stringify({
-        model: 'moonshot/moonshot-k2-32k',
+        model: POLARIS_ALPHA_MODEL,
         messages: messages,
         max_tokens: 500,
         temperature: 0.7,
@@ -326,7 +327,7 @@ This is an automated alert from MindMate AI Mental Health Companion.
 
     if (!response.ok) {
       const error = await response.text().catch(() => 'Unknown error');
-      throw new Error(`Moonshot API error: ${response.status} - ${error}`);
+      throw new Error(`OpenRouter API error: ${response.status} - ${error}`);
     }
 
     const reader = response.body.getReader();

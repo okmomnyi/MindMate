@@ -1,8 +1,9 @@
 import axios from 'axios';
 
 // Use environment variables for API key (configure via app.json extra field or .env)
-const MOONSHOT_API_KEY = process.env.MOONSHOT_API_KEY || process.env.OPENAI_API_KEY || 'YOUR_MOONSHOT_API_KEY_HERE';
+const OPENROUTER_API_KEY = process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY || 'YOUR_OPENROUTER_API_KEY_HERE';
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const POLARIS_ALPHA_MODEL = 'openrouter/polaris-alpha';
 
 // Emergency resources for crisis situations
 const EMERGENCY_RESOURCES = {
@@ -89,14 +90,14 @@ export const generateChatResponse = async (message, botName = 'MindMate', person
     const response = await axios.post(
       OPENROUTER_API_URL,
       {
-        model: 'moonshot/moonshot-k2-32k',
+        model: POLARIS_ALPHA_MODEL,
         messages: messages,
         max_tokens: 200,
         temperature: 0.7
       },
       {
         headers: {
-          'Authorization': `Bearer ${MOONSHOT_API_KEY}`,
+          'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
           'Content-Type': 'application/json',
           'HTTP-Referer': 'https://mindmate.app',
           'X-Title': 'MindMate'
