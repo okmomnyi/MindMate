@@ -2,11 +2,13 @@ services:
   - type: web
     name: mindmate-web
     env: node
-    buildCommand: cd web && npm ci --omit=dev --ignore-scripts && npm install --save-dev typescript vite @vitejs/plugin-react && NODE_OPTIONS="--max-old-space-size=460" npm run build
+    buildCommand: cd web && npm install --production=false && NODE_OPTIONS="--max-old-space-size=400" npm run build
     startCommand: cd web && npm start
     envVars:
       - key: NODE_VERSION
         value: 18
       - key: NODE_ENV
         value: production
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=400
 
