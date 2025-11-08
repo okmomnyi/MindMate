@@ -2,13 +2,13 @@ services:
   - type: web
     name: mindmate-web
     env: node
-    buildCommand: cd web && npm install --production=false && NODE_OPTIONS="--max-old-space-size=400" npm run build
-    startCommand: cd web && npm start
+    buildCommand: cd web && chmod +x render-build.sh && ./render-build.sh
+    startCommand: cd web && node server.js
     envVars:
       - key: NODE_VERSION
         value: 18
       - key: NODE_ENV
         value: production
-      - key: NODE_OPTIONS
-        value: --max-old-space-size=400
+      - key: NPM_CONFIG_LOGLEVEL
+        value: error
 
