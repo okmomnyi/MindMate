@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "MindMate",
+    "slug": "mindmate",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mindmate.app",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "This app uses the microphone for voice-to-text functionality in chat.",
+        "NSSpeechRecognitionUsageDescription": "This app uses speech recognition to convert your voice to text."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "package": "com.mindmate.app",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "platforms": ["ios", "android", "web"],
+    "plugins": [
+      "expo-apple-authentication"
+    ],
+    "extra": {
+      "firebaseApiKey": "YOUR_API_KEY_HERE",
+      "firebaseAuthDomain": "YOUR_AUTH_DOMAIN_HERE",
+      "firebaseProjectId": "YOUR_PROJECT_ID_HERE",
+      "firebaseStorageBucket": "YOUR_STORAGE_BUCKET_HERE",
+      "firebaseMessagingSenderId": "YOUR_MESSAGING_SENDER_ID_HERE",
+      "firebaseAppId": "YOUR_APP_ID_HERE",
+      "openaiApiKey": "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",
+      "openRouterApiKey": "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"
+    }
+  }
+}
+
+
+
+
