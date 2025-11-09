@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "vercel-build": "vite build",
     "build:verify": "vite build && node test-build.js",
     "build:production": "vite build --mode production",
     "build:full": "tsc --skipLibCheck && vite build",
