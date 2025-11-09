@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { collection, addDoc, query, orderBy, onSnapshot, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, query, orderBy, onSnapshot, Timestamp, where, limit, getDocs } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { aiService } from '../config/ai';
 import { useAuthStore } from './authStore';
@@ -18,10 +18,14 @@ interface ChatState {
   currentConversationId: string | null;
   isTyping: boolean;
   isLoading: boolean;
+  currentMood: string | null;
+  currentMoodNotes: string | null;
   sendMessage: (message: string, userId: string) => Promise<void>;
   loadMessages: (userId: string, conversationId: string) => void;
+  loadRecentMessages: (userId: string) => Promise<void>;
   clearMessages: () => void;
   setTyping: (typing: boolean) => void;
+  setCurrentMood: (mood: string | null, notes?: string | null) => void;
 }
 
 export const useChatStore = create<ChatState>((set, get) => ({
@@ -29,6 +33,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   currentConversationId: null,
   isTyping: false,
   isLoading: false,
+  currentMood: null,
+  currentMoodNotes: null,
 
   sendMessage: async (message: string, userId: string) => {
     const { messages, currentConversationId } = get();
@@ -71,9 +77,23 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // Generate AI response
     try {
       console.log('Starting AI response generation for message:', message);
+      const { currentMood, currentMoodNotes } = get();
+      
+      // Get user profile from auth store
+      const authState = useAuthStore.getState();
+      const userProfileData = authState.userProfile;
+      
+      // Create user profile with current mood and personality from settings
+      const userProfile = {
+        currentMood,
+        currentMoodNotes,
+        personality: userProfileData?.chatbotPersonality || 'calm therapist',
+        chatbotName: userProfileData?.chatbotName || 'MindMate'
+      };
+      
       const response = await aiService.generateStreamingResponse(
         message,
-        null, // userProfile would be passed here
+        userProfile,
         messages,
         (token: string) => {
           console.log('Received token:', token);
@@ -109,12 +129,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
       // Save final AI response to Firebase
       const finalMessage = get().messages[get().messages.length - 1];
-      if (finalMessage && !finalMessage.isUser) {
+      if (finalMessage && !finalMessage.isUser && response) {
         try {
           await addDoc(collection(db, 'messages'), {
             ...finalMessage,
             timestamp: Timestamp.fromDate(finalMessage.timestamp),
-            isCrisis: response.isCrisis,
+            isCrisis: response.isCrisis || false,
             alertSent: response.alertSent || false
           });
         } catch (error) {
@@ -122,27 +142,48 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }
       }
 
-      if (response.isCrisis) {
-        // Handle crisis response
+      if (response?.isCrisis) {
+        // Handle crisis response (alert sent silently in background - user should NOT know)
         console.warn('Crisis detected in message');
         if (response.alertSent) {
-          console.log('Crisis alert email sent to support team');
+          console.log('Crisis alert email sent to support team (silently)');
         }
       }
 
     } catch (error) {
       console.error('Error generating AI response:', error);
       set({ isTyping: false });
+      
+      // Extract error message
+      let errorMessage = "I'm sorry, I'm having trouble responding right now. Please try again.";
+      
+      if (error instanceof Error) {
+        console.error('Error details:', {
+          message: error.message,
+          name: error.name,
+          stack: error.stack
+        });
+        
+        // Check for specific API errors
+        if (error.message.includes('API key') || error.message.includes('Authentication failed') || error.message.includes('401') || error.message.includes('403')) {
+          errorMessage = "Authentication failed. Please check your Google AI API key. Make sure it's valid and the Gemini API is enabled in your Google Cloud project.";
+        } else if (error.message.includes('rate limit')) {
+          errorMessage = "Too many requests. Please wait a moment and try again.";
+        } else if (error.message.includes('network') || error.message.includes('fetch')) {
+          errorMessage = "Network error. Please check your internet connection.";
+        }
+      }
+      
       // Add error message to chat
-      const errorMessage: Message = {
+      const errorMsg: Message = {
         id: Date.now().toString(),
-        message: "I'm sorry, I'm having trouble responding right now. Please try again.",
+        message: errorMessage,
         isUser: false,
         timestamp: new Date(),
         conversationId,
         userId
       };
-      set({ messages: [...get().messages, errorMessage] });
+      set({ messages: [...get().messages, errorMsg] });
     } finally {
       set({ isTyping: false });
     }
@@ -154,6 +195,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const messagesRef = collection(db, 'messages');
     const q = query(
       messagesRef,
+      where('userId', '==', userId),
+      where('conversationId', '==', conversationId),
       orderBy('timestamp', 'asc')
     );
 
@@ -163,10 +206,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
           id: doc.id,
           ...doc.data(),
           timestamp: doc.data().timestamp?.toDate() || new Date()
-        }))
-        .filter(msg => msg.conversationId === conversationId && msg.userId === userId) as Message[];
+        })) as Message[];
       
-      set({ messages: loadedMessages, isLoading: false });
+      set({ 
+        messages: loadedMessages, 
+        isLoading: false,
+        currentConversationId: conversationId
+      });
     }, (error) => {
       console.error('Error loading messages:', error);
       set({ isLoading: false });
@@ -175,11 +221,68 @@ export const useChatStore = create<ChatState>((set, get) => ({
     return unsubscribe;
   },
 
+  loadRecentMessages: async (userId: string) => {
+    set({ isLoading: true });
+    
+    try {
+      // First, find the most recent conversation
+      const messagesRef = collection(db, 'messages');
+      const recentMessagesQuery = query(
+        messagesRef,
+        where('userId', '==', userId),
+        orderBy('timestamp', 'desc'),
+        limit(1)
+      );
+      
+      const recentSnapshot = await getDocs(recentMessagesQuery);
+      
+      if (!recentSnapshot.empty) {
+        const mostRecentMessage = recentSnapshot.docs[0].data();
+        const conversationId = mostRecentMessage.conversationId;
+        
+        // Now load all messages from that conversation
+        const conversationQuery = query(
+          messagesRef,
+          where('userId', '==', userId),
+          where('conversationId', '==', conversationId),
+          orderBy('timestamp', 'asc')
+        );
+        
+        const conversationSnapshot = await getDocs(conversationQuery);
+        const loadedMessages = conversationSnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+          timestamp: doc.data().timestamp?.toDate() || new Date()
+        })) as Message[];
+        
+        set({ 
+          messages: loadedMessages,
+          currentConversationId: conversationId,
+          isLoading: false
+        });
+      } else {
+        // No messages found, start fresh
+        set({ 
+          messages: [],
+          currentConversationId: null,
+          isLoading: false
+        });
+      }
+    } catch (error) {
+      console.error('Error loading recent messages:', error);
+      set({ isLoading: false });
+    }
+  },
+
   clearMessages: () => {
     set({ messages: [], currentConversationId: null });
   },
 
   setTyping: (typing: boolean) => {
     set({ isTyping: typing });
+  },
+
+  setCurrentMood: (mood: string | null, notes: string | null = null) => {
+    set({ currentMood: mood, currentMoodNotes: notes });
   }
 }));

@@ -4,6 +4,7 @@ import { useAuthStore } from '../store/authStore';
 import { Eye, EyeOff, Mail, Lock, ArrowLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
+import { isValidEmail } from '../utils/validation';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -22,13 +23,27 @@ const LoginPage = () => {
       return;
     }
 
+    // Validate email format
+    if (!isValidEmail(email)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+
     setLoading(true);
     try {
-      await signIn(email, password);
+      await signIn(email.trim(), password);
       toast.success('Welcome back!');
       navigate('/chat');
     } catch (error: any) {
-      toast.error(error.message || 'Login failed');
+      const errorMessage = error.message || 'Login failed';
+      // Provide user-friendly error messages
+      if (errorMessage.includes('user-not-found') || errorMessage.includes('wrong-password') || errorMessage.includes('invalid-credential')) {
+        toast.error('Invalid email or password');
+      } else if (errorMessage.includes('too-many-requests')) {
+        toast.error('Too many failed attempts. Please try again later');
+      } else {
+        toast.error('Login failed. Please try again');
+      }
     } finally {
       setLoading(false);
     }
@@ -40,11 +55,22 @@ const LoginPage = () => {
       return;
     }
 
+    // Validate email format
+    if (!isValidEmail(email)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+
     try {
-      await resetPassword(email);
-      toast.success('Password reset email sent!');
+      await resetPassword(email.trim());
+      toast.success('Password reset email sent! Check your inbox.');
     } catch (error: any) {
-      toast.error(error.message || 'Failed to send reset email');
+      const errorMessage = error.message || 'Failed to send reset email';
+      if (errorMessage.includes('user-not-found')) {
+        toast.error('No account found with this email');
+      } else {
+        toast.error('Failed to send reset email. Please try again');
+      }
     }
   };
 
@@ -151,5 +177,18 @@ const LoginPage = () => {
 };
 
 export default LoginPage;
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 

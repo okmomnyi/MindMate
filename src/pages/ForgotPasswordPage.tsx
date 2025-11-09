@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { Mail, ArrowLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -11,7 +11,7 @@ const ForgotPasswordPage = () => {
   const [emailSent, setEmailSent] = useState(false);
   
   const { resetPassword } = useAuthStore();
-  const navigate = useNavigate();
+
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();

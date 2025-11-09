@@ -4,6 +4,7 @@ import { useAuthStore } from '../store/authStore';
 import { Eye, EyeOff, Mail, Lock, User, ArrowLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
+import { isValidEmail, isValidPassword, isValidDisplayName, sanitizeInput } from '../utils/validation';
 
 const SignupPage = () => {
   const [name, setName] = useState('');
@@ -20,28 +21,55 @@ const SignupPage = () => {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Validate all fields are filled
     if (!name || !email || !password || !confirmPassword) {
       toast.error('Please fill in all fields');
       return;
     }
 
+    // Validate display name
+    if (!isValidDisplayName(name)) {
+      toast.error('Name must be 2-50 characters and contain only letters, numbers, spaces, hyphens, or underscores');
+      return;
+    }
+
+    // Validate email
+    if (!isValidEmail(email)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+
+    // Validate password strength
+    if (!isValidPassword(password)) {
+      toast.error('Password must be at least 8 characters with uppercase, lowercase, and numbers');
+      return;
+    }
+
+    // Check passwords match
     if (password !== confirmPassword) {
       toast.error('Passwords do not match');
       return;
     }
 
-    if (password.length < 6) {
-      toast.error('Password must be at least 6 characters');
-      return;
-    }
-
     setLoading(true);
     try {
-      await signUp(email, password, name);
+      // Sanitize display name before saving
+      const sanitizedName = sanitizeInput(name);
+      await signUp(email.trim(), password, sanitizedName);
       toast.success('Account created successfully!');
       navigate('/chat');
     } catch (error: any) {
-      toast.error(error.message || 'Sign up failed');
+      const errorMessage = error.message || 'Sign up failed';
+      // Provide user-friendly error messages
+      if (errorMessage.includes('email-already-in-use')) {
+        toast.error('An account with this email already exists');
+      } else if (errorMessage.includes('weak-password')) {
+        toast.error('Password is too weak. Please choose a stronger password');
+      } else if (errorMessage.includes('invalid-email')) {
+        toast.error('Invalid email address');
+      } else {
+        toast.error(errorMessage);
+      }
     } finally {
       setLoading(false);
     }
@@ -183,5 +211,18 @@ const SignupPage = () => {
 };
 
 export default SignupPage;
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 

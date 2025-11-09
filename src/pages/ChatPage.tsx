@@ -2,17 +2,15 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useChatStore } from '../store/chatStore';
-import { useThemeStore } from '../store/themeStore';
-import { aiService } from '../config/ai';
+import { collection, query, orderBy, limit, getDocs, where } from 'firebase/firestore';
+import { db } from '../config/firebase';
 import { 
   Send, 
   Mic, 
   MicOff, 
   Settings, 
   Heart, 
-  Volume2, 
-  VolumeX,
-  MoreVertical,
+  
   LogOut
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -21,34 +19,84 @@ import ChatBubble from '../components/ChatBubble';
 import TypingIndicator from '../components/TypingIndicator';
 import QuickActions from '../components/QuickActions';
 import MoodTracker from '../components/MoodTracker';
+import { isValidMessageLength, sanitizeMessage } from '../utils/validation';
 // Voice features will be implemented using Web Speech API directly
+
+const welcomeMessages = [
+  {
+    title: "How are you feeling today?",
+    subtitle: "I'm here to listen and support you. Share what's on your mind, and let's work through it together."
+  },
+  {
+    title: "What's on your mind?",
+    subtitle: "Take a moment for yourself. I'm here to help you process your thoughts and feelings."
+  },
+  {
+    title: "Welcome back!",
+    subtitle: "How has your day been? I'm here whenever you need someone to talk to."
+  },
+  {
+    title: "I'm here for you",
+    subtitle: "Whatever you're going through, you don't have to face it alone. Let's talk about it."
+  },
+  {
+    title: "Let's check in",
+    subtitle: "How are things going? Share anything that's been on your heart or mind lately."
+  }
+];
 
 const ChatPage = () => {
   const [inputText, setInputText] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [showMoodTracker, setShowMoodTracker] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
+  const [welcomeMessage] = useState(() => 
+    welcomeMessages[Math.floor(Math.random() * welcomeMessages.length)]
+  );
+
   
   const { user, userProfile, logout } = useAuthStore();
-  const { messages, isTyping, sendMessage, loadConversationHistory } = useChatStore();
-  const { isDarkMode } = useThemeStore();
+  const { messages, isTyping, sendMessage, loadRecentMessages } = useChatStore();
   const navigate = useNavigate();
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Voice features using Web Speech API
   const [speaking, setSpeaking] = useState(false);
   const [listening, setListening] = useState(false);
 
+  const { setCurrentMood } = useChatStore();
+
   useEffect(() => {
     if (user) {
-      // Clear any existing messages first
-      clearMessages();
-      // Then load conversation history
-      loadConversationHistory(user.uid);
+      // Load most recent conversation and mood
+      loadRecentMessages(user.uid);
+      loadRecentMood();
     }
-  }, [user, loadConversationHistory, clearMessages]);
+  }, [user]);
+
+  const loadRecentMood = async () => {
+    if (!user) return;
+    
+    try {
+      const moodEntriesRef = collection(db, 'moodEntries');
+      const q = query(
+        moodEntriesRef,
+        where('userId', '==', user.uid),
+        orderBy('timestamp', 'desc'),
+        limit(1)
+      );
+      const snapshot = await getDocs(q);
+      
+      if (!snapshot.empty) {
+        const recentMood = snapshot.docs[0].data();
+        setCurrentMood(recentMood.mood, recentMood.notes || null);
+      }
+    } catch (error) {
+      console.error('Error loading recent mood:', error);
+      // Silently fail - not critical
+    }
+  };
 
   useEffect(() => {
     scrollToBottom();
@@ -64,12 +112,22 @@ const ChatPage = () => {
     if (!inputText.trim() || !user) return;
     
     const message = inputText.trim();
+    
+    // Validate message length (max 5000 characters)
+    if (!isValidMessageLength(message, 5000)) {
+      toast.error('Message is too long. Please keep it under 5000 characters.');
+      return;
+    }
+    
+    // Sanitize message to prevent XSS
+    const sanitizedMessage = sanitizeMessage(message);
+    
     setInputText('');
     
     try {
-      await sendMessage(message, user.uid);
+      await sendMessage(sanitizedMessage, user.uid);
     } catch (error) {
-      toast.error('Failed to send message');
+      toast.error('Failed to send message. Please try again.');
     }
   };
 
@@ -145,17 +203,6 @@ const ChatPage = () => {
     }
   };
 
-  const testAI = async () => {
-    try {
-      console.log('Testing AI service...');
-      const response = await aiService.generateResponse('Hello, how are you?');
-      console.log('AI Response:', response);
-      toast.success('AI test completed - check console');
-    } catch (error) {
-      console.error('AI Test Error:', error);
-      toast.error('AI test failed - check console');
-    }
-  };
 
   if (!user) {
     navigate('/');
@@ -199,13 +246,6 @@ const ChatPage = () => {
             </button>
             
             <button
-              onClick={testAI}
-              className="p-2 text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-200 transition-colors"
-              title="Test AI"
-            >
-              <span className="text-xs">Test AI</span>
-            </button>
-            <button
               onClick={handleLogout}
               className="p-2 text-gray-500 hover:text-red-500 transition-colors"
               title="Sign Out"
@@ -218,6 +258,25 @@ const ChatPage = () => {
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        {messages.length === 0 && !isTyping && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="flex flex-col items-center justify-center h-full text-center px-6"
+          >
+            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
+              <Heart className="h-8 w-8 text-primary" />
+            </div>
+            <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+              {welcomeMessage.title}
+            </h2>
+            <p className="text-gray-500 dark:text-gray-400 max-w-md">
+              {welcomeMessage.subtitle}
+            </p>
+          </motion.div>
+        )}
+        
         <AnimatePresence>
           {messages.map((message) => (
             <motion.div

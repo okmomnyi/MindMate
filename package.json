@@ -4,9 +4,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
-    "build:production": "tsc && vite build --mode production",
+    "build": "vite build",
+    "build:verify": "vite build && node test-build.js",
+    "build:production": "vite build --mode production",
+    "build:full": "tsc --skipLibCheck && vite build",
     "preview": "vite preview",
+    "start": "node server.js",
+    "test:build": "node test-build.js",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "type-check": "tsc --noEmit",
     "deploy:vercel": "vercel --prod",
@@ -25,7 +29,8 @@
     "lucide-react": "^0.294.0",
     "clsx": "^2.0.0",
     "tailwind-merge": "^2.0.0",
-    "react-hot-toast": "^2.4.1"
+    "react-hot-toast": "^2.4.1",
+    "express": "^4.18.2"
   },
   "devDependencies": {
     "@types/react": "^18.2.37",

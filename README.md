@@ -312,3 +312,16 @@ For support and questions:
 This app is for informational and supportive purposes only. It is not a replacement for professional mental health care. If you're experiencing a mental health crisis, please contact emergency services or a mental health professional immediately.
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
@@ -6,14 +6,14 @@ import {
   ArrowLeft, 
   User, 
   Palette, 
-  Volume2, 
-  Bell, 
+   
   Trash2, 
   LogOut,
   Save
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
+import { isValidChatbotName, sanitizeInput } from '../utils/validation';
 
 const SettingsPage = () => {
   const [chatbotName, setChatbotName] = useState('');
@@ -23,18 +23,18 @@ const SettingsPage = () => {
   const [loading, setLoading] = useState(false);
   
   const { user, userProfile, updateUserProfile, logout } = useAuthStore();
-  const { isDarkMode, isAutomatic, toggleTheme, setAutomaticTheme } = useThemeStore();
+  const { isDarkMode, toggleTheme } = useThemeStore();
   const navigate = useNavigate();
 
   // Initialize form with user profile data
-  useState(() => {
+  useEffect(() => {
     if (userProfile) {
       setChatbotName(userProfile.chatbotName || 'MindMate');
       setChatbotPersonality(userProfile.chatbotPersonality || 'calm therapist');
       setVoiceEnabled(userProfile.preferences?.voiceEnabled ?? true);
       setNotificationsEnabled(userProfile.preferences?.notificationsEnabled ?? true);
     }
-  });
+  }, [userProfile]);
 
   const personalities = [
     { value: 'calm therapist', label: 'Calm Therapist', description: 'Professional and empathetic' },
@@ -46,10 +46,19 @@ const SettingsPage = () => {
   const handleSaveSettings = async () => {
     if (!user) return;
 
+    // Validate chatbot name
+    if (!isValidChatbotName(chatbotName)) {
+      toast.error('Chatbot name must be 2-30 characters and contain only letters, numbers, and spaces');
+      return;
+    }
+
     setLoading(true);
     try {
+      // Sanitize chatbot name
+      const sanitizedName = sanitizeInput(chatbotName);
+      
       await updateUserProfile({
-        chatbotName,
+        chatbotName: sanitizedName,
         chatbotPersonality,
         preferences: {
           darkMode: isDarkMode,
@@ -60,7 +69,7 @@ const SettingsPage = () => {
       
       toast.success('Settings saved successfully!');
     } catch (error) {
-      toast.error('Failed to save settings');
+      toast.error('Failed to save settings. Please try again.');
     } finally {
       setLoading(false);
     }

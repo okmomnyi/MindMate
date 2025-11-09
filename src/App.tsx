@@ -41,7 +41,12 @@ function App() {
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-200">
-      <Router>
+      <Router
+        future={{
+          v7_startTransition: true,
+          v7_relativeSplatPath: true
+        }}
+      >
         <Routes>
           {user ? (
             // Authenticated routes
@@ -79,5 +84,6 @@ function App() {
 }
 
 export default App;
+
 
 

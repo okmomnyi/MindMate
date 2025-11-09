@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
+import { useChatStore } from '../store/chatStore';
 import { collection, addDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import toast from 'react-hot-toast';
@@ -17,6 +18,7 @@ const MoodTracker = ({ isOpen, onClose }: MoodTrackerProps) => {
   const [loading, setLoading] = useState(false);
   
   const { user } = useAuthStore();
+  const { setCurrentMood } = useChatStore();
 
   const moods = [
     { emoji: '😊', label: 'Great', value: 'great' },
@@ -28,10 +30,14 @@ const MoodTracker = ({ isOpen, onClose }: MoodTrackerProps) => {
   ];
 
   const handleMoodSubmit = async () => {
-    if (!selectedMood || !user) return;
+    if (!selectedMood || !user) {
+      toast.error('Please select a mood');
+      return;
+    }
 
     setLoading(true);
     try {
+      // Save to Firebase
       await addDoc(collection(db, 'moodEntries'), {
         userId: user.uid,
         mood: selectedMood,
@@ -40,11 +46,15 @@ const MoodTracker = ({ isOpen, onClose }: MoodTrackerProps) => {
         date: new Date().toISOString().split('T')[0]
       });
       
-      toast.success('Mood saved successfully!');
+      // Update current mood in chat store so AI can use it
+      setCurrentMood(selectedMood, notes || null);
+      
+      toast.success('Mood saved successfully! Your AI companion will now tailor responses to your mood.');
       onClose();
       setSelectedMood(null);
       setNotes('');
     } catch (error) {
+      console.error('Error saving mood:', error);
       toast.error('Failed to save mood entry');
     } finally {
       setLoading(false);
@@ -144,5 +154,10 @@ const MoodTracker = ({ isOpen, onClose }: MoodTrackerProps) => {
 };
 
 export default MoodTracker;
+
+
+
+
+
 
 
