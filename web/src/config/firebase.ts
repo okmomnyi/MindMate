@@ -18,10 +18,17 @@ const missingVars = Object.entries(requiredEnvVars)
   .map(([key]) => key);
 
 if (missingVars.length > 0) {
-  throw new Error(
+  console.error(
     `Missing required Firebase environment variables: ${missingVars.join(', ')}\n` +
-    'Please check your .env file and ensure all VITE_FIREBASE_* variables are set.'
+    'Please add environment variables in Vercel Dashboard: Settings → Environment Variables'
   );
+  // Use dummy config to allow app to render with error message
+  requiredEnvVars.apiKey = 'MISSING_CONFIG';
+  requiredEnvVars.authDomain = 'MISSING_CONFIG';
+  requiredEnvVars.projectId = 'MISSING_CONFIG';
+  requiredEnvVars.storageBucket = 'MISSING_CONFIG';
+  requiredEnvVars.messagingSenderId = 'MISSING_CONFIG';
+  requiredEnvVars.appId = 'MISSING_CONFIG';
 }
 
 const firebaseConfig = {

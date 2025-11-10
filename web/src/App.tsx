@@ -12,8 +12,18 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ChatPage from './pages/ChatPage';
 import SettingsPage from './pages/SettingsPage';
 import LoadingPage from './pages/LoadingPage';
+import ConfigMissingPage from './pages/ConfigMissingPage';
+
+// Check if Firebase config is missing
+const firebaseConfigMissing = !import.meta.env.VITE_FIREBASE_API_KEY || 
+                               import.meta.env.VITE_FIREBASE_API_KEY === 'MISSING_CONFIG';
 
 function App() {
+  // Show config page if environment variables are missing
+  if (firebaseConfigMissing) {
+    return <ConfigMissingPage />;
+  }
+
   const { user, loading } = useAuthStore();
   const { isDarkMode, isAutomatic } = useThemeStore();
 
