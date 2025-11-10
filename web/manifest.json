@@ -1,0 +1,17 @@
+{
+  "name": "MindMate - AI Mental Health Companion",
+  "short_name": "MindMate",
+  "description": "Your AI companion for mental wellness and emotional support",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#007AFF",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}
