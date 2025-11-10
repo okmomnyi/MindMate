@@ -1,7 +1,7 @@
 {
-  "buildCommand": "npm run build --prefix web",
+  "buildCommand": "bash build-web.sh",
   "outputDirectory": "web/dist",
-  "installCommand": "npm install --prefix web",
+  "installCommand": "echo 'Dependencies installed via build script'",
   "rewrites": [
     {
       "source": "/(.*)",
