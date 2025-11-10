@@ -1,7 +1,9 @@
 {
-  "buildCommand": "cd web && npm install && npm run build",
+  "buildCommand": "cd web && npm run build",
   "outputDirectory": "web/dist",
   "installCommand": "npm install --prefix web",
+  "devCommand": "cd web && npm run dev",
+  "framework": null,
   "rewrites": [
     {
       "source": "/(.*)",
