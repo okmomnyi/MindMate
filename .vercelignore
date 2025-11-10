@@ -1,14 +1,14 @@
-# Ignore React Native files
+# Ignore React Native files (but NOT web/src/)
 App.js
 app.json
 App.test.js
 babel.config.js
-components/
-screens/
-services/
-contexts/
-src/
-assets/
+/components/
+/screens/
+/services/
+/contexts/
+/src/
+/assets/
 
 # Ignore documentation
 *.md
