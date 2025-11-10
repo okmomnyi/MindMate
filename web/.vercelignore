@@ -1,0 +1,27 @@
+# Ignore React Native files
+App.js
+app.json
+App.test.js
+babel.config.js
+components/
+screens/
+services/
+contexts/
+src/
+assets/
+
+# Ignore documentation
+*.md
+!web/README.md
+
+# Ignore config files
+render.yaml
+
+# Ignore node_modules
+node_modules/
+web/node_modules/
+
+
+
+
+

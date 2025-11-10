@@ -1,0 +1,21 @@
+[1mdiff --git a/env.example b/env.example[m
+[1mindex 34f3d2e..b0ee081 100644[m
+[1m--- a/env.example[m
+[1m+++ b/env.example[m
+[36m@@ -7,9 +7,13 @@[m [mVITE_FIREBASE_STORAGE_BUCKET=your_project.appspot.com[m
+ VITE_FIREBASE_MESSAGING_SENDER_ID=your_messaging_sender_id_here[m
+ VITE_FIREBASE_APP_ID=your_app_id_here[m
+ [m
+[31m-# OpenAI Configuration[m
+[31m-# Get your API key from https://platform.openai.com/api-keys[m
+[31m-VITE_OPENAI_API_KEY=your_openai_api_key_here[m
+[32m+[m[32m# OpenRouter API Configuration for Polaris Alpha[m
+[32m+[m[32m# Get your API key from https://openrouter.ai/ (for Polaris Alpha model)[m
+[32m+[m[32m# Polaris Alpha is a free, powerful model that excels in coding, tool calling, and instruction following[m
+[32m+[m[32m# Note: VITE_OPENAI_API_KEY is also accepted for backward compatibility[m
+[32m+[m[32mVITE_OPENAI_API_KEY=your_openrouter_api_key_here[m
+[32m+[m[32m# Or use this instead:[m
+[32m+[m[32m# VITE_OPENROUTER_API_KEY=your_openrouter_api_key_here[m
+ [m
+ # Crisis Alert Email Configuration[m
+ # Email address to send crisis alerts to (REQUIRED)[m
