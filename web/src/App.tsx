@@ -18,12 +18,18 @@ import ConfigMissingPage from './pages/ConfigMissingPage';
 const firebaseConfigMissing = !import.meta.env.VITE_FIREBASE_API_KEY || 
                                import.meta.env.VITE_FIREBASE_API_KEY === 'MISSING_CONFIG';
 
+console.log('MindMate App Loading...');
+console.log('Firebase Config Missing:', firebaseConfigMissing);
+console.log('Firebase API Key:', import.meta.env.VITE_FIREBASE_API_KEY ? 'Present' : 'Missing');
+
 function App() {
   // Show config page if environment variables are missing
   if (firebaseConfigMissing) {
+    console.log('Showing ConfigMissingPage');
     return <ConfigMissingPage />;
   }
 
+  console.log('Loading main app...');
   const { user, loading } = useAuthStore();
   const { isDarkMode, isAutomatic } = useThemeStore();
 
