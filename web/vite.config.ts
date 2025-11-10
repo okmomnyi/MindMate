@@ -19,35 +19,16 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: false, // Disable sourcemaps in production for security
-    minify: 'esbuild', // Use esbuild instead of terser - much faster and less memory
-    target: 'es2015',
+    sourcemap: false,
+    minify: 'esbuild',
+    target: 'es2020',
+    // Disable manual chunking to avoid React useState issues
     rollupOptions: {
       output: {
-        manualChunks: (id) => {
-          // Split vendor chunks for better caching
-          if (id.includes('node_modules')) {
-            // Keep React and React-DOM together to avoid useState issues
-            if (id.includes('react') || id.includes('react-dom') || id.includes('scheduler')) {
-              return 'react-vendor';
-            }
-            if (id.includes('firebase')) {
-              return 'firebase-vendor';
-            }
-            if (id.includes('framer-motion') || id.includes('lucide-react')) {
-              return 'ui-vendor';
-            }
-            return 'vendor';
-          }
-        }
+        manualChunks: undefined
       }
     },
-    chunkSizeWarningLimit: 1000,
-    // Optimize dependencies
-    commonjsOptions: {
-      include: [/node_modules/],
-      transformMixedEsModules: true
-    }
+    chunkSizeWarningLimit: 2000
   },
   // Optimize dependencies
   optimizeDeps: {
