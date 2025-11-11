@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { collection, addDoc, query, orderBy, onSnapshot, Timestamp, where, limit, getDocs } from 'firebase/firestore';
+import { collection, addDoc, query, orderBy, onSnapshot, Timestamp, where, limit, getDocs, doc, setDoc, updateDoc, getDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { aiService } from '../config/ai';
 import { useAuthStore } from './authStore';
@@ -23,6 +23,7 @@ interface ChatState {
   sendMessage: (message: string, userId: string) => Promise<void>;
   loadMessages: (userId: string, conversationId: string) => void;
   loadRecentMessages: (userId: string) => Promise<void>;
+  setCurrentConversation: (conversationId: string | null) => void;
   clearMessages: () => void;
   setTyping: (typing: boolean) => void;
   setCurrentMood: (mood: string | null, notes?: string | null) => void;
@@ -38,7 +39,27 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   sendMessage: async (message: string, userId: string) => {
     const { messages, currentConversationId } = get();
-    const conversationId = currentConversationId || `conv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    // Ensure we have a conversation under users/{uid}/conversations
+    let conversationId = currentConversationId || null;
+    try {
+      if (!conversationId) {
+        // Create a new conversation document with first message as title snippet
+        const conversationsRef = collection(db, 'users', userId, 'conversations');
+        const title = message.length > 50 ? `${message.substring(0, 50)}...` : message || 'New Conversation';
+        const conversationDoc = doc(conversationsRef);
+        await setDoc(conversationDoc, {
+          title,
+          lastMessage: message,
+          timestamp: Timestamp.now(),
+          messageCount: 0,
+          createdAt: Timestamp.now()
+        });
+        conversationId = conversationDoc.id;
+        set({ currentConversationId: conversationId });
+      }
+    } catch (e) {
+      console.error('Error creating conversation:', e);
+    }
     
     // Get user info from auth store for crisis alerts
     const authState = useAuthStore.getState();
@@ -64,11 +85,16 @@ export const useChatStore = create<ChatState>((set, get) => ({
       isTyping: true 
     });
 
-    // Save user message to Firebase
+    // Save user message to Firebase under subcollection
     try {
-      await addDoc(collection(db, 'messages'), {
+      await addDoc(collection(db, 'users', userId, 'conversations', conversationId!, 'messages'), {
         ...userMessage,
         timestamp: Timestamp.fromDate(userMessage.timestamp)
+      });
+      // Update conversation metadata
+      await updateDoc(doc(db, 'users', userId, 'conversations', conversationId!), {
+        lastMessage: message,
+        timestamp: Timestamp.now()
       });
     } catch (error) {
       console.error('Error saving user message:', error);
@@ -131,11 +157,20 @@ export const useChatStore = create<ChatState>((set, get) => ({
       const finalMessage = get().messages[get().messages.length - 1];
       if (finalMessage && !finalMessage.isUser && response) {
         try {
-          await addDoc(collection(db, 'messages'), {
+          await addDoc(collection(db, 'users', userId, 'conversations', conversationId!, 'messages'), {
             ...finalMessage,
             timestamp: Timestamp.fromDate(finalMessage.timestamp),
             isCrisis: response.isCrisis || false,
             alertSent: response.alertSent || false
+          });
+          // Increment messageCount and update lastMessage
+          const convRef = doc(db, 'users', userId, 'conversations', conversationId!);
+          const convSnap = await getDoc(convRef);
+          const currentCount = convSnap.exists() ? (convSnap.data().messageCount || 0) : 0;
+          await updateDoc(convRef, {
+            lastMessage: finalMessage.message,
+            messageCount: currentCount + 1,
+            timestamp: Timestamp.now()
           });
         } catch (error) {
           console.error('Error saving AI message:', error);
@@ -192,11 +227,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
   loadMessages: (userId: string, conversationId: string) => {
     set({ isLoading: true });
     
-    const messagesRef = collection(db, 'messages');
+    const messagesRef = collection(db, 'users', userId, 'conversations', conversationId, 'messages');
     const q = query(
       messagesRef,
-      where('userId', '==', userId),
-      where('conversationId', '==', conversationId),
       orderBy('timestamp', 'asc')
     );
 
@@ -225,53 +258,45 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set({ isLoading: true });
     
     try {
-      // First, find the most recent conversation
-      const messagesRef = collection(db, 'messages');
-      const recentMessagesQuery = query(
-        messagesRef,
-        where('userId', '==', userId),
-        orderBy('timestamp', 'desc'),
-        limit(1)
-      );
-      
-      const recentSnapshot = await getDocs(recentMessagesQuery);
-      
-      if (!recentSnapshot.empty) {
-        const mostRecentMessage = recentSnapshot.docs[0].data();
-        const conversationId = mostRecentMessage.conversationId;
-        
-        // Now load all messages from that conversation
-        const conversationQuery = query(
-          messagesRef,
-          where('userId', '==', userId),
-          where('conversationId', '==', conversationId),
-          orderBy('timestamp', 'asc')
-        );
-        
-        const conversationSnapshot = await getDocs(conversationQuery);
-        const loadedMessages = conversationSnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data(),
-          timestamp: doc.data().timestamp?.toDate() || new Date()
-        })) as Message[];
-        
-        set({ 
-          messages: loadedMessages,
-          currentConversationId: conversationId,
-          isLoading: false
-        });
-      } else {
-        // No messages found, start fresh
-        set({ 
-          messages: [],
-          currentConversationId: null,
-          isLoading: false
-        });
+      // If a conversation is already selected, load it; else pick the latest
+      let conversationId = get().currentConversationId;
+      if (!conversationId) {
+        const convsRef = collection(db, 'users', userId, 'conversations');
+        const convQuery = query(convsRef, orderBy('timestamp', 'desc'), limit(1));
+        const convSnap = await getDocs(convQuery);
+        if (!convSnap.empty) {
+          conversationId = convSnap.docs[0].id;
+          set({ currentConversationId: conversationId });
+        }
       }
+
+      if (!conversationId) {
+        set({ messages: [], isLoading: false });
+        return;
+      }
+
+      const msgsRef = collection(db, 'users', userId, 'conversations', conversationId, 'messages');
+      const q = query(msgsRef, orderBy('timestamp', 'asc'));
+      const snapshot = await getDocs(q);
+      const loadedMessages = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+        timestamp: doc.data().timestamp?.toDate() || new Date()
+      })) as Message[];
+      
+      set({ 
+        messages: loadedMessages,
+        currentConversationId: conversationId,
+        isLoading: false
+      });
     } catch (error) {
       console.error('Error loading recent messages:', error);
       set({ isLoading: false });
     }
+  },
+
+  setCurrentConversation: (conversationId: string | null) => {
+    set({ currentConversationId: conversationId });
   },
 
   clearMessages: () => {

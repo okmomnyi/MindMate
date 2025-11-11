@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useChatStore } from '../store/chatStore';
+import { useConversationStore } from '../store/conversationStore';
 import { collection, query, orderBy, limit, getDocs, where } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { 
@@ -16,6 +17,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import ChatBubble from '../components/ChatBubble';
+import ChatSidebar from '../components/ChatSidebar';
 import TypingIndicator from '../components/TypingIndicator';
 import QuickActions from '../components/QuickActions';
 import MoodTracker from '../components/MoodTracker';
@@ -55,7 +57,15 @@ const ChatPage = () => {
 
   
   const { user, userProfile, logout } = useAuthStore();
-  const { messages, isTyping, sendMessage, loadRecentMessages } = useChatStore();
+  const { messages, isTyping, sendMessage, loadRecentMessages, loadMessages, clearMessages, setCurrentConversation, currentConversationId } = useChatStore();
+  const { 
+    conversations, 
+    loadConversations, 
+    createConversation, 
+    selectConversation,
+    deleteConversation,
+    currentConversationId: selectedConversationId
+  } = useConversationStore();
   const navigate = useNavigate();
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -69,11 +79,49 @@ const ChatPage = () => {
 
   useEffect(() => {
     if (user) {
-      // Load most recent conversation and mood
+      // Load conversations and most recent conversation
+      loadConversations(user.uid);
       loadRecentMessages(user.uid);
       loadRecentMood();
     }
   }, [user]);
+
+  // Handle conversation selection
+  const handleSelectConversation = async (conversationId: string) => {
+    if (!user) return;
+    selectConversation(conversationId);
+    // Load messages for this conversation
+    setCurrentConversation(conversationId);
+    clearMessages();
+    await loadMessages(user.uid, conversationId);
+  };
+
+  // Handle new conversation
+  const handleNewConversation = async () => {
+    if (!user) return;
+    try {
+      const conversationId = await createConversation(user.uid);
+      clearMessages();
+      setCurrentConversation(conversationId);
+      selectConversation(conversationId);
+      toast.success('New conversation started!');
+    } catch (error) {
+      toast.error('Failed to create new conversation');
+    }
+  };
+
+  // Handle delete conversation
+  const handleDeleteConversation = async (conversationId: string) => {
+    try {
+      await deleteConversation(conversationId);
+      if (selectedConversationId === conversationId) {
+        clearMessages();
+      }
+      toast.success('Conversation deleted');
+    } catch (error) {
+      toast.error('Failed to delete conversation');
+    }
+  };
 
   const loadRecentMood = async () => {
     if (!user) return;
@@ -209,10 +257,30 @@ const ChatPage = () => {
     return null;
   }
 
+  // Convert conversations for sidebar
+  const sidebarChats = conversations.map(conv => ({
+    id: conv.id,
+    title: conv.title,
+    lastMessage: conv.lastMessage,
+    timestamp: conv.timestamp,
+    messageCount: conv.messageCount
+  }));
+
   return (
-    <div className="h-screen flex flex-col bg-white dark:bg-gray-900">
-      {/* Header */}
-      <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3">
+    <div className="h-screen flex bg-white dark:bg-gray-900">
+      {/* Sidebar */}
+      <ChatSidebar
+        chats={sidebarChats}
+        currentChatId={selectedConversationId}
+        onSelectChat={handleSelectConversation}
+        onNewChat={handleNewConversation}
+        onDeleteChat={handleDeleteConversation}
+      />
+
+      {/* Main Chat Area */}
+      <div className="flex-1 flex flex-col">
+        {/* Header */}
+        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
