@@ -422,6 +422,8 @@ const ChatPage = () => {
         onClose={() => setShowMoodTracker(false)}
       />
     </div>
+    {/* Close outer container */}
+    </div>
   );
 };
 
