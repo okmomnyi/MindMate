@@ -12,7 +12,7 @@ const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   
-  const { signIn, resetPassword } = useAuthStore();
+  const { signIn, signInWithGoogle, resetPassword } = useAuthStore();
   const navigate = useNavigate();
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -71,6 +71,37 @@ const LoginPage = () => {
       } else {
         toast.error('Failed to send reset email. Please try again');
       }
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    try {
+      await signInWithGoogle();
+      toast.success('Signed in with Google');
+      navigate('/chat');
+    } catch (error: any) {
+      const errorCode = error?.code || '';
+      const errorMessage = error?.message || '';
+      
+      // Handle specific Firebase Auth error codes
+      if (errorCode === 'auth/popup-closed-by-user' || errorMessage.includes('popup-closed-by-user')) {
+        // User closed the popup - don't show error, just stop loading
+        return;
+      } else if (errorCode === 'auth/popup-blocked' || errorMessage.includes('popup-blocked')) {
+        toast.error('Popup was blocked by your browser. Please allow popups for this site and try again.');
+      } else if (errorCode === 'auth/cancelled-popup-request' || errorMessage.includes('cancelled-popup-request')) {
+        toast.error('Another sign-in attempt is in progress. Please wait.');
+      } else if (errorCode === 'auth/account-exists-with-different-credential') {
+        toast.error('An account already exists with the same email address but different sign-in credentials.');
+      } else if (errorCode === 'auth/network-request-failed') {
+        toast.error('Network error. Please check your internet connection and try again.');
+      } else {
+        console.error('Google sign-in error:', error);
+        toast.error('Google sign-in failed. Please try again.');
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -158,6 +189,28 @@ const LoginPage = () => {
               {loading ? 'Signing in...' : 'Sign In'}
             </button>
           </form>
+
+          <div className="my-6 flex items-center">
+            <div className="flex-1 h-px bg-gray-200 dark:bg-gray-700" />
+            <span className="px-3 text-sm text-gray-500 dark:text-gray-400">or</span>
+            <div className="flex-1 h-px bg-gray-200 dark:bg-gray-700" />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleGoogleLogin}
+            disabled={loading}
+            className="w-full flex items-center justify-center gap-3 border border-gray-300 dark:border-gray-600 rounded-lg py-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-gray-700 dark:text-gray-200"
+          >
+            {/* Simple Google "G" SVG */}
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303C33.621 32.167 29.223 36 24 36 16.82 36 11 30.18 11 23S16.82 10 24 10c3.31 0 6.312 1.246 8.594 3.285l5.657-5.657C34.884 4.027 29.701 2 24 2 11.85 2 2 11.85 2 24s9.85 22 22 22c12.15 0 22-9.85 22-22 0-1.467-.152-2.897-.389-4.333z"/>
+              <path fill="#FF3D00" d="M6.306 14.691l6.571 4.818C14.5 16.128 18.877 13 24 13c3.31 0 6.312 1.246 8.594 3.285l5.657-5.657C34.884 4.027 29.701 2 24 2 15.317 2 7.902 6.974 4.019 14.021l2.287.67z"/>
+              <path fill="#4CAF50" d="M24 46c5.132 0 9.79-1.966 13.315-5.172l-6.147-5.184C29.83 36.913 27.017 38 24 38c-5.2 0-9.582-3.808-10.966-8.93l-6.62 5.101C9.26 41.257 16.027 46 24 46z"/>
+              <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303C34.56 31.258 29.792 34 24 34c-5.2 0-9.582-3.808-10.966-8.93l-6.62 5.101C9.26 41.257 16.027 46 24 46c12.15 0 22-9.85 22-22 0-1.467-.152-2.897-.389-4.333z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
 
           <div className="mt-8 text-center">
             <p className="text-gray-600 dark:text-gray-300">

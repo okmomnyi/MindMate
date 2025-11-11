@@ -57,7 +57,7 @@ const ChatPage = () => {
 
   
   const { user, userProfile, logout } = useAuthStore();
-  const { messages, isTyping, sendMessage, loadRecentMessages, loadMessages, clearMessages, setCurrentConversation, currentConversationId } = useChatStore();
+  const { messages, isTyping, sendMessage, loadRecentMessages, loadMessages, clearMessages, setCurrentConversation } = useChatStore();
   const { 
     conversations, 
     loadConversations, 

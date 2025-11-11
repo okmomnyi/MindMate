@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  signInWithPopup,
   signOut,
   sendPasswordResetEmail,
   updateProfile,
@@ -31,6 +33,7 @@ interface AuthState {
   loading: boolean;
   signUp: (email: string, password: string, displayName: string) => Promise<User>;
   signIn: (email: string, password: string) => Promise<User>;
+  signInWithGoogle: () => Promise<User>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updateUserProfile: (updates: Partial<UserProfile>) => Promise<void>;
@@ -64,6 +67,38 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  signInWithGoogle: async () => {
+    try {
+      const provider = new GoogleAuthProvider();
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+      set({ user });
+      
+      // Ensure user profile exists - check if it exists, create if not
+      try {
+        const userRef = doc(db, 'users', user.uid);
+        const userDoc = await getDoc(userRef);
+        
+        if (userDoc.exists()) {
+          // Profile exists, load it
+          const userProfile = userDoc.data() as UserProfile;
+          set({ userProfile });
+        } else {
+          // Profile doesn't exist, create it
+          await get().createUserProfile(user);
+        }
+      } catch (profileError) {
+        console.error('Error handling user profile after Google sign-in:', profileError);
+        // Don't throw - allow sign-in to succeed even if profile creation fails
+        // The onAuthStateChanged listener will retry
+      }
+      
+      return user;
+    } catch (error) {
+      throw error;
+    }
+  },
+
   logout: async () => {
     try {
       await signOut(auth);
@@ -84,6 +119,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   createUserProfile: async (user: User, additionalData = {}) => {
     try {
       const userRef = doc(db, 'users', user.uid);
+      
+      // Check if profile already exists
+      const existingDoc = await getDoc(userRef);
+      if (existingDoc.exists()) {
+        // Profile exists, return it
+        const existingProfile = existingDoc.data() as UserProfile;
+        set({ userProfile: existingProfile });
+        return existingProfile;
+      }
+      
+      // Create new profile
       const userData: UserProfile = {
         uid: user.uid,
         email: user.email || '',
@@ -99,7 +145,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         ...additionalData
       };
       
-      await setDoc(userRef, userData);
+      // Use merge to avoid overwriting if somehow created concurrently
+      await setDoc(userRef, userData, { merge: true });
       set({ userProfile: userData });
       return userData;
     } catch (error) {
