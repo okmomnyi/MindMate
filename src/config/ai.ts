@@ -55,7 +55,11 @@ async function callOpenRouterAPI(messages: any[], maxTokens = 300, temperature =
       model: MISTRAL_NEMO_MODEL,
       messages: messages,
       max_tokens: maxTokens,
-      temperature: temperature
+      temperature: temperature,
+      provider: {
+        require_parameters: true,
+        data_collection: 'deny'
+      }
     })
   });
 
@@ -346,7 +350,11 @@ export class AIService {
           messages: messages,
           max_tokens: 400,
           temperature: 0.7,
-          stream: true
+          stream: true,
+          provider: {
+            require_parameters: true,
+            data_collection: 'deny'
+          }
         })
       });
 
