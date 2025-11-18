@@ -34,9 +34,9 @@ if (!openRouterApiKey || openRouterApiKey === 'your_openai_api_key_here' || open
 
 // OpenRouter API configuration
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const POLARIS_ALPHA_MODEL = 'openrouter/polaris-alpha';
+const AI_MODEL = 'anthropic/claude-3.5-sonnet';
 
-// Helper function to make API calls to OpenRouter Polaris Alpha
+// Helper function to make API calls to OpenRouter
 async function callOpenRouterAPI(messages: any[], maxTokens = 300, temperature = 0.7) {
   // Validate API key before making request
   if (!openRouterApiKey || openRouterApiKey === 'your_openai_api_key_here') {
@@ -52,7 +52,7 @@ async function callOpenRouterAPI(messages: any[], maxTokens = 300, temperature =
       'X-Title': 'MindMate'
     },
     body: JSON.stringify({
-      model: POLARIS_ALPHA_MODEL,
+      model: AI_MODEL,
       messages: messages,
       max_tokens: maxTokens,
       temperature: temperature
@@ -342,7 +342,7 @@ export class AIService {
           'X-Title': 'MindMate'
         },
         body: JSON.stringify({
-          model: POLARIS_ALPHA_MODEL,
+          model: AI_MODEL,
           messages: messages,
           max_tokens: 400,
           temperature: 0.7,
