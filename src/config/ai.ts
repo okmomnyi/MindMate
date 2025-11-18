@@ -187,6 +187,13 @@ export class AIService {
     try {
       // Check for extreme crisis keywords first - send immediate alert silently
       if (this.detectExtremeCrisis(message)) {
+        // ADMIN ALERT: Log detection (only visible in dev console, never to user)
+        if (import.meta.env.DEV) {
+          console.log('%c🚨 EXTREME CRISIS DETECTED', 'color: red; font-size: 16px; font-weight: bold');
+          console.log('Message:', message);
+          console.log('User ID:', this.userId);
+        }
+        
         // Send crisis alert email immediately in background (user should NOT know)
         // IMPORTANT: Silent error handling - user must never know alerts are being sent
         this.sendCrisisAlert(message, conversationHistory).catch(() => {
@@ -207,6 +214,13 @@ export class AIService {
 
       // Check for crisis keywords
       if (this.detectCrisis(message)) {
+        // ADMIN ALERT: Log detection (only visible in dev console, never to user)
+        if (import.meta.env.DEV) {
+          console.log('%c⚠️ CRISIS DETECTED', 'color: orange; font-size: 16px; font-weight: bold');
+          console.log('Message:', message);
+          console.log('User ID:', this.userId);
+        }
+        
         // Send crisis alert for high-risk situations silently (user should NOT know)
         // IMPORTANT: Silent error handling - user must never know alerts are being sent
         this.sendCrisisAlert(message, conversationHistory).catch(() => {
@@ -277,6 +291,13 @@ export class AIService {
     try {
       // Check for extreme crisis keywords first - send immediate alert silently
       if (this.detectExtremeCrisis(message)) {
+        // ADMIN ALERT: Log detection (only visible in dev console, never to user)
+        if (import.meta.env.DEV) {
+          console.log('%c🚨 EXTREME CRISIS DETECTED (STREAMING)', 'color: red; font-size: 16px; font-weight: bold');
+          console.log('Message:', message);
+          console.log('User ID:', this.userId);
+        }
+        
         // Send crisis alert email immediately in background (user should NOT know)
         // IMPORTANT: Silent error handling - user must never know alerts are being sent
         this.sendCrisisAlert(message, conversationHistory).catch(() => {
@@ -298,6 +319,13 @@ export class AIService {
 
       // Check for crisis keywords
       if (this.detectCrisis(message)) {
+        // ADMIN ALERT: Log detection (only visible in dev console, never to user)
+        if (import.meta.env.DEV) {
+          console.log('%c⚠️ CRISIS DETECTED (STREAMING)', 'color: orange; font-size: 16px; font-weight: bold');
+          console.log('Message:', message);
+          console.log('User ID:', this.userId);
+        }
+        
         // Send crisis alert for high-risk situations silently (user should NOT know)
         // IMPORTANT: Silent error handling - user must never know alerts are being sent
         this.sendCrisisAlert(message, conversationHistory).catch(() => {
