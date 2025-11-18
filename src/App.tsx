@@ -35,6 +35,19 @@ function App() {
     }
   }, [isDarkMode, isAutomatic]);
 
+  // Request notification permissions for crisis alerts (dev mode only)
+  useEffect(() => {
+    if (import.meta.env.DEV && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().then(permission => {
+        if (permission === 'granted') {
+          console.log('✅ Crisis alert notifications enabled');
+        }
+      }).catch(err => {
+        console.warn('Failed to request notification permission:', err);
+      });
+    }
+  }, []);
+
   if (loading) {
     return <LoadingPage />;
   }

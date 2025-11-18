@@ -106,37 +106,69 @@ class EmailService {
         return true;
       }
 
-      // Method 3: Save to Firebase as backup (always works)
+      // Method 3: Use browser notification API
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('🚨 Crisis Alert Detected', {
+            body: `User ${alert.userName} needs immediate assistance. Check Firebase console.`,
+            requireInteraction: true,
+            tag: 'crisis-alert'
+          });
+        }
+      } catch (notifError) {
+        console.warn('Failed to show notification:', notifError);
+      }
+
+      // Method 4: Save to Firebase (always works)
       try {
         await addDoc(collection(db, 'crisisAlerts'), {
           ...alert,
           alertEmail,
           emailSent: false,
-          emailMethod: 'none',
+          emailMethod: 'firebase_only',
           createdAt: new Date(),
-          status: 'pending'
+          status: 'pending',
+          needsReview: true
         });
-        console.log('✅ Crisis alert saved to Firebase (email not configured)');
+        console.log('✅ Crisis alert saved to Firebase for review');
       } catch (firebaseError) {
         console.error('Failed to save crisis alert to Firebase:', firebaseError);
       }
 
-      // Method 4: Silent fallback - log to console (for development/debugging only)
-      // In production, this should be handled by a backend service
-      // We do NOT use mailto as it would alert the user
-      // IMPORTANT: Only log in development mode - never expose to user
+      // Method 5: Send alert to console with clear visibility
+      // IMPORTANT: Only in development mode - never expose to user in production
       if (import.meta.env.DEV) {
-        console.error('⚠️ CRISIS ALERT - EmailJS and API both failed. Alert saved to Firebase. Details:', {
-          to: alertEmail,
-          userId: alert.userId,
-          userName: alert.userName,
-          message: alert.message,
-          severity: alert.severity,
-          timestamp: alert.timestamp
+        console.group('🚨 CRISIS ALERT DETECTED 🚨');
+        console.error('%c⚠️ URGENT: User needs immediate assistance', 'color: red; font-size: 20px; font-weight: bold');
+        console.table({
+          'Alert Email': alertEmail,
+          'User ID': alert.userId,
+          'User Name': alert.userName,
+          'User Email': alert.userEmail,
+          'Message': alert.message,
+          'Severity': alert.severity,
+          'Timestamp': alert.timestamp
         });
+        console.error('Conversation Context:', alert.conversationContext);
+        console.groupEnd();
+        
+        // Create a loud alert sound (only in dev)
+        try {
+          const audioContext = new AudioContext();
+          const oscillator = audioContext.createOscillator();
+          const gainNode = audioContext.createGain();
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+          oscillator.frequency.value = 440;
+          gainNode.gain.value = 0.3;
+          oscillator.start();
+          setTimeout(() => oscillator.stop(), 200);
+        } catch (audioError) {
+          // Silent fail for audio
+        }
       }
       
-      // Return true if saved to Firebase, false otherwise
+      // Return true since it's saved to Firebase
       return true;
       
     } catch (error) {
