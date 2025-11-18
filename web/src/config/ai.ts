@@ -364,8 +364,9 @@ export class AIService {
       let buffer = '';
 
       try {
-        while (true) {
-          const { done, value } = await reader.read();
+        for (let done = false; !done;) {
+          const { done: isDone, value } = await reader.read();
+          done = isDone;
           if (done) break;
 
           if (value) {

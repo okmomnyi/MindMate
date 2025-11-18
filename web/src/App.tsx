@@ -23,12 +23,6 @@ console.log('Firebase Config Missing:', firebaseConfigMissing);
 console.log('Firebase API Key:', import.meta.env.VITE_FIREBASE_API_KEY ? 'Present' : 'Missing');
 
 function App() {
-  // Show config page if environment variables are missing
-  if (firebaseConfigMissing) {
-    console.log('Showing ConfigMissingPage');
-    return <ConfigMissingPage />;
-  }
-
   console.log('Loading main app...');
   const { user, loading } = useAuthStore();
   const { isDarkMode, isAutomatic } = useThemeStore();
@@ -50,6 +44,12 @@ function App() {
       }
     }
   }, [isDarkMode, isAutomatic]);
+
+  // Show config page if environment variables are missing
+  if (firebaseConfigMissing) {
+    console.log('Showing ConfigMissingPage');
+    return <ConfigMissingPage />;
+  }
 
   if (loading) {
     return <LoadingPage />;

@@ -7,11 +7,8 @@ import {
   getDocs,
   deleteDoc,
   doc,
-  where,
   Timestamp,
-  updateDoc,
-  onSnapshot,
-  limit as firestoreLimit
+  updateDoc
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 

@@ -1,0 +1,88 @@
+[1mdiff --git a/web/src/store/authStore.ts b/web/src/store/authStore.ts[m
+[1mindex 741c6c8..55f3b83 100644[m
+[1m--- a/web/src/store/authStore.ts[m
+[1m+++ b/web/src/store/authStore.ts[m
+[36m@@ -2,6 +2,8 @@[m [mimport { create } from 'zustand';[m
+ import { [m
+   signInWithEmailAndPassword, [m
+   createUserWithEmailAndPassword,[m
+[32m+[m[32m  GoogleAuthProvider,[m
+[32m+[m[32m  signInWithPopup,[m
+   signOut,[m
+   sendPasswordResetEmail,[m
+   updateProfile,[m
+[36m@@ -31,6 +33,7 @@[m [minterface AuthState {[m
+   loading: boolean;[m
+   signUp: (email: string, password: string, displayName: string) => Promise<User>;[m
+   signIn: (email: string, password: string) => Promise<User>;[m
+[32m+[m[32m  signInWithGoogle: () => Promise<User>;[m
+   logout: () => Promise<void>;[m
+   resetPassword: (email: string) => Promise<void>;[m
+   updateUserProfile: (updates: Partial<UserProfile>) => Promise<void>;[m
+[36m@@ -64,6 +67,38 @@[m [mexport const useAuthStore = create<AuthState>((set, get) => ({[m
+     }[m
+   },[m
+ [m
+[32m+[m[32m  signInWithGoogle: async () => {[m
+[32m+[m[32m    try {[m
+[32m+[m[32m      const provider = new GoogleAuthProvider();[m
+[32m+[m[32m      const result = await signInWithPopup(auth, provider);[m
+[32m+[m[32m      const user = result.user;[m
+[32m+[m[32m      set({ user });[m
+[32m+[m[41m      [m
+[32m+[m[32m      // Ensure user profile exists - check if it exists, create if not[m
+[32m+[m[32m      try {[m
+[32m+[m[32m        const userRef = doc(db, 'users', user.uid);[m
+[32m+[m[32m        const userDoc = await getDoc(userRef);[m
+[32m+[m[41m        [m
+[32m+[m[32m        if (userDoc.exists()) {[m
+[32m+[m[32m          // Profile exists, load it[m
+[32m+[m[32m          const userProfile = userDoc.data() as UserProfile;[m
+[32m+[m[32m          set({ userProfile });[m
+[32m+[m[32m        } else {[m
+[32m+[m[32m          // Profile doesn't exist, create it[m
+[32m+[m[32m          await get().createUserProfile(user);[m
+[32m+[m[32m        }[m
+[32m+[m[32m      } catch (profileError) {[m
+[32m+[m[32m        console.error('Error handling user profile after Google sign-in:', profileError);[m
+[32m+[m[32m        // Don't throw - allow sign-in to succeed even if profile creation fails[m
+[32m+[m[32m        // The onAuthStateChanged listener will retry[m
+[32m+[m[32m      }[m
+[32m+[m[41m      [m
+[32m+[m[32m      return user;[m
+[32m+[m[32m    } catch (error) {[m
+[32m+[m[32m      throw error;[m
+[32m+[m[32m    }[m
+[32m+[m[32m  },[m
+[32m+[m
+   logout: async () => {[m
+     try {[m
+       await signOut(auth);[m
+[36m@@ -84,6 +119,17 @@[m [mexport const useAuthStore = create<AuthState>((set, get) => ({[m
+   createUserProfile: async (user: User, additionalData = {}) => {[m
+     try {[m
+       const userRef = doc(db, 'users', user.uid);[m
+[32m+[m[41m      [m
+[32m+[m[32m      // Check if profile already exists[m
+[32m+[m[32m      const existingDoc = await getDoc(userRef);[m
+[32m+[m[32m      if (existingDoc.exists()) {[m
+[32m+[m[32m        // Profile exists, return it[m
+[32m+[m[32m        const existingProfile = existingDoc.data() as UserProfile;[m
+[32m+[m[32m        set({ userProfile: existingProfile });[m
+[32m+[m[32m        return existingProfile;[m
+[32m+[m[32m      }[m
+[32m+[m[41m      [m
+[32m+[m[32m      // Create new profile[m
+       const userData: UserProfile = {[m
+         uid: user.uid,[m
+         email: user.email || '',[m
+[36m@@ -99,7 +145,8 @@[m [mexport const useAuthStore = create<AuthState>((set, get) => ({[m
+         ...additionalData[m
+       };[m
+       [m
+[31m-      await setDoc(userRef, userData);[m
+[32m+[m[32m      // Use merge to avoid overwriting if somehow created concurrently[m
+[32m+[m[32m      await setDoc(userRef, userData, { merge: true });[m
+       set({ userProfile: userData });[m
+       return userData;[m
+     } catch (error) {[m

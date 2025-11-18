@@ -63,7 +63,7 @@ export default function ChatSidebar({
     });
 
     // Remove empty groups
-    return Object.entries(groups).filter(([_, chats]) => chats.length > 0);
+    return Object.entries(groups).filter(([ , chats]) => chats.length > 0);
   };
 
   const groupedChats = groupChatsByDate();

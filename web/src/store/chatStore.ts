@@ -1,8 +1,9 @@
 import { create } from 'zustand';
-import { collection, addDoc, query, orderBy, onSnapshot, Timestamp, where, limit, getDocs, doc, setDoc, updateDoc, getDoc } from 'firebase/firestore';
+import { collection, addDoc, query, orderBy, onSnapshot, Timestamp, limit, getDocs, doc, setDoc, updateDoc, getDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { aiService } from '../config/ai';
 import { useAuthStore } from './authStore';
+import { useConversationStore } from './conversationStore';
 
 interface Message {
   id: string;
@@ -56,9 +57,21 @@ export const useChatStore = create<ChatState>((set, get) => ({
         });
         conversationId = conversationDoc.id;
         set({ currentConversationId: conversationId });
+
+        // Keep conversation sidebar/store in sync when a conversation is auto-created
+        const conversationStore = useConversationStore.getState();
+        conversationStore.selectConversation(conversationId!);
+        conversationStore.loadConversations(userId);
       }
     } catch (e) {
       console.error('Error creating conversation:', e);
+    }
+    
+    // If we still don't have a conversation ID, abort sending to keep types safe
+    if (!conversationId) {
+      console.error('No conversation ID available for message, aborting sendMessage');
+      set({ isTyping: false });
+      return;
     }
     
     // Get user info from auth store for crisis alerts
@@ -267,6 +280,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
         if (!convSnap.empty) {
           conversationId = convSnap.docs[0].id;
           set({ currentConversationId: conversationId });
+
+          // Also update the conversation store so the last chat is selected in the sidebar
+          const conversationStore = useConversationStore.getState();
+          conversationStore.selectConversation(conversationId);
         }
       }
 

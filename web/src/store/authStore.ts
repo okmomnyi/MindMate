@@ -46,77 +46,57 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   loading: true,
 
   signUp: async (email: string, password: string, displayName: string) => {
-    try {
-      const { user } = await createUserWithEmailAndPassword(auth, email, password);
-      await updateProfile(user, { displayName });
-      const userProfile = await get().createUserProfile(user, { displayName });
-      set({ user, userProfile });
-      return user;
-    } catch (error) {
-      throw error;
-    }
+    const { user } = await createUserWithEmailAndPassword(auth, email, password);
+    await updateProfile(user, { displayName });
+    const userProfile = await get().createUserProfile(user, { displayName });
+    set({ user, userProfile });
+    return user;
   },
 
   signIn: async (email: string, password: string) => {
-    try {
-      const { user } = await signInWithEmailAndPassword(auth, email, password);
-      set({ user });
-      return user;
-    } catch (error) {
-      throw error;
-    }
+    const { user } = await signInWithEmailAndPassword(auth, email, password);
+    set({ user });
+    return user;
   },
 
   signInWithGoogle: async () => {
+    const provider = new GoogleAuthProvider();
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+    set({ user });
+    
+    // Ensure user profile exists - check if it exists, create if not
     try {
-      const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-      set({ user });
+      const userRef = doc(db, 'users', user.uid);
+      const userDoc = await getDoc(userRef);
       
-      // Ensure user profile exists - check if it exists, create if not
-      try {
-        const userRef = doc(db, 'users', user.uid);
-        const userDoc = await getDoc(userRef);
-        
-        if (userDoc.exists()) {
-          // Profile exists, load it
-          const userProfile = userDoc.data() as UserProfile;
-          set({ userProfile });
-        } else {
-          // Profile doesn't exist, create it
-          await get().createUserProfile(user);
-        }
-      } catch (profileError) {
-        console.error('Error handling user profile after Google sign-in:', profileError);
-        // Don't throw - allow sign-in to succeed even if profile creation fails
-        // The onAuthStateChanged listener will retry
+      if (userDoc.exists()) {
+        // Profile exists, load it
+        const userProfile = userDoc.data() as UserProfile;
+        set({ userProfile });
+      } else {
+        // Profile doesn't exist, create it
+        await get().createUserProfile(user);
       }
-      
-      return user;
-    } catch (error) {
-      throw error;
+    } catch (profileError) {
+      console.error('Error handling user profile after Google sign-in:', profileError);
+      // Don't throw - allow sign-in to succeed even if profile creation fails
+      // The onAuthStateChanged listener will retry
     }
+    
+    return user;
   },
 
   logout: async () => {
-    try {
-      await signOut(auth);
-      set({ user: null, userProfile: null });
-    } catch (error) {
-      throw error;
-    }
+    await signOut(auth);
+    set({ user: null, userProfile: null });
   },
 
   resetPassword: async (email: string) => {
-    try {
-      await sendPasswordResetEmail(auth, email);
-    } catch (error) {
-      throw error;
-    }
+    await sendPasswordResetEmail(auth, email);
   },
 
-  createUserProfile: async (user: User, additionalData = {}) => {
+  createUserProfile: async (user: User, additionalData: Partial<UserProfile> = {}) => {
     try {
       const userRef = doc(db, 'users', user.uid);
       

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useChatStore } from '../store/chatStore';
@@ -77,6 +77,29 @@ const ChatPage = () => {
 
   const { setCurrentMood } = useChatStore();
 
+  const loadRecentMood = useCallback(async () => {
+    if (!user) return;
+    
+    try {
+      const moodEntriesRef = collection(db, 'moodEntries');
+      const q = query(
+        moodEntriesRef,
+        where('userId', '==', user.uid),
+        orderBy('timestamp', 'desc'),
+        limit(1)
+      );
+      const snapshot = await getDocs(q);
+      
+      if (!snapshot.empty) {
+        const recentMood = snapshot.docs[0].data();
+        setCurrentMood(recentMood.mood, recentMood.notes || null);
+      }
+    } catch (error) {
+      console.error('Error loading recent mood:', error);
+      // Silently fail - not critical
+    }
+  }, [user, setCurrentMood]);
+
   useEffect(() => {
     if (user) {
       // Load conversations and most recent conversation
@@ -84,7 +107,7 @@ const ChatPage = () => {
       loadRecentMessages(user.uid);
       loadRecentMood();
     }
-  }, [user]);
+  }, [user, loadConversations, loadRecentMessages, loadRecentMood]);
 
   // Handle conversation selection
   const handleSelectConversation = async (conversationId: string) => {
@@ -120,29 +143,6 @@ const ChatPage = () => {
       toast.success('Conversation deleted');
     } catch (error) {
       toast.error('Failed to delete conversation');
-    }
-  };
-
-  const loadRecentMood = async () => {
-    if (!user) return;
-    
-    try {
-      const moodEntriesRef = collection(db, 'moodEntries');
-      const q = query(
-        moodEntriesRef,
-        where('userId', '==', user.uid),
-        orderBy('timestamp', 'desc'),
-        limit(1)
-      );
-      const snapshot = await getDocs(q);
-      
-      if (!snapshot.empty) {
-        const recentMood = snapshot.docs[0].data();
-        setCurrentMood(recentMood.mood, recentMood.notes || null);
-      }
-    } catch (error) {
-      console.error('Error loading recent mood:', error);
-      // Silently fail - not critical
     }
   };
 

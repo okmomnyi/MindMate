@@ -85,4 +85,7 @@ public
 tmp/
 temp/
 
-
+- /public
++ # Keep public directory but ignore its contents
++ /public/*
++ !/public/manifest.json
