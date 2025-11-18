@@ -3,10 +3,10 @@ import { motivationalQuotes, jokes, calmingPhrases } from '../config/motivationa
 import Constants from 'expo-constants';
 import * as MailComposer from 'expo-mail-composer';
 
-// OpenRouter API configuration for Polaris Alpha
+// OpenRouter API configuration for Mistral Nemo
 const OPENROUTER_API_KEY = Constants.expoConfig?.extra?.openaiApiKey || Constants.expoConfig?.extra?.openRouterApiKey || process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY || 'YOUR_OPENROUTER_API_KEY_HERE';
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const POLARIS_ALPHA_MODEL = 'openrouter/polaris-alpha';
+const MISTRAL_NEMO_MODEL = 'mistralai/mistral-nemo';
 const CRISIS_ALERT_EMAIL = 'calvinnate6@gmail.com';
 
 // Validate API key
@@ -171,7 +171,7 @@ This is an automated alert from MindMate AI Mental Health Companion.
         { role: 'user', content: message }
       ];
 
-      // Call OpenRouter Polaris Alpha API
+      // Call OpenRouter Mistral Nemo API
       const response = await this.callOpenRouterAPI(messages);
       
       this.isGenerating = false;
@@ -240,7 +240,7 @@ This is an automated alert from MindMate AI Mental Health Companion.
         { role: 'user', content: message }
       ];
 
-      // Stream response from OpenRouter Polaris Alpha API
+      // Stream response from OpenRouter Mistral Nemo API
       const fullResponse = await this.streamOpenRouterAPI(messages, onToken);
       
       this.isGenerating = false;
@@ -279,7 +279,7 @@ This is an automated alert from MindMate AI Mental Health Companion.
     return basePrompt;
   }
 
-  // Call OpenRouter Polaris Alpha API
+  // Call OpenRouter Mistral Nemo API
   async callOpenRouterAPI(messages) {
     const response = await fetch(OPENROUTER_API_URL, {
       method: 'POST',
@@ -290,7 +290,7 @@ This is an automated alert from MindMate AI Mental Health Companion.
         'X-Title': 'MindMate'
       },
       body: JSON.stringify({
-        model: POLARIS_ALPHA_MODEL,
+        model: MISTRAL_NEMO_MODEL,
         messages: messages,
         max_tokens: 500,
         temperature: 0.7
@@ -306,7 +306,7 @@ This is an automated alert from MindMate AI Mental Health Companion.
     return data.choices[0]?.message?.content || 'I apologize, but I cannot generate a response right now.';
   }
 
-  // Stream OpenRouter Polaris Alpha API response
+  // Stream OpenRouter Mistral Nemo API response
   async streamOpenRouterAPI(messages, onToken) {
     const response = await fetch(OPENROUTER_API_URL, {
       method: 'POST',
@@ -317,7 +317,7 @@ This is an automated alert from MindMate AI Mental Health Companion.
         'X-Title': 'MindMate'
       },
       body: JSON.stringify({
-        model: POLARIS_ALPHA_MODEL,
+        model: MISTRAL_NEMO_MODEL,
         messages: messages,
         max_tokens: 500,
         temperature: 0.7,

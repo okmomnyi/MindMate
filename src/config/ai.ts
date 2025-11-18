@@ -34,9 +34,9 @@ if (!openRouterApiKey || openRouterApiKey === 'your_openai_api_key_here' || open
 
 // OpenRouter API configuration
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const POLARIS_ALPHA_MODEL = 'openrouter/polaris-alpha';
+const MISTRAL_NEMO_MODEL = 'mistralai/mistral-nemo';
 
-// Helper function to make API calls to OpenRouter Polaris Alpha
+// Helper function to make API calls to OpenRouter Mistral Nemo
 async function callOpenRouterAPI(messages: any[], maxTokens = 300, temperature = 0.7) {
   // Validate API key before making request
   if (!openRouterApiKey || openRouterApiKey === 'your_openai_api_key_here') {
@@ -52,7 +52,7 @@ async function callOpenRouterAPI(messages: any[], maxTokens = 300, temperature =
       'X-Title': 'MindMate'
     },
     body: JSON.stringify({
-      model: POLARIS_ALPHA_MODEL,
+      model: MISTRAL_NEMO_MODEL,
       messages: messages,
       max_tokens: maxTokens,
       temperature: temperature
@@ -236,10 +236,10 @@ export class AIService {
         { role: 'user', content: message }
       ];
 
-      // Call OpenRouter Polaris Alpha API
-      console.log('Calling OpenRouter Polaris Alpha API with messages:', messages);
+      // Call OpenRouter Mistral Nemo API
+      console.log('Calling OpenRouter Mistral Nemo API with messages:', messages);
       const response = await callOpenRouterAPI(messages as any);
-      console.log('OpenRouter Polaris Alpha API response:', response);
+      console.log('OpenRouter Mistral Nemo API response:', response);
 
       this.isGenerating = false;
       
@@ -342,7 +342,7 @@ export class AIService {
           'X-Title': 'MindMate'
         },
         body: JSON.stringify({
-          model: POLARIS_ALPHA_MODEL,
+          model: MISTRAL_NEMO_MODEL,
           messages: messages,
           max_tokens: 400,
           temperature: 0.7,

@@ -3,7 +3,7 @@ import axios from 'axios';
 // Use environment variables for API key (configure via app.json extra field or .env)
 const OPENROUTER_API_KEY = process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY || 'YOUR_OPENROUTER_API_KEY_HERE';
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const POLARIS_ALPHA_MODEL = 'openrouter/polaris-alpha';
+const MISTRAL_NEMO_MODEL = 'mistralai/mistral-nemo';
 
 // Emergency resources for crisis situations
 const EMERGENCY_RESOURCES = {
@@ -90,7 +90,7 @@ export const generateChatResponse = async (message, botName = 'MindMate', person
     const response = await axios.post(
       OPENROUTER_API_URL,
       {
-        model: POLARIS_ALPHA_MODEL,
+        model: MISTRAL_NEMO_MODEL,
         messages: messages,
         max_tokens: 200,
         temperature: 0.7
