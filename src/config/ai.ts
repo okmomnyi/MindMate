@@ -201,8 +201,7 @@ export class AIService {
           type: 'crisis',
           message: "I'm very concerned about what you've shared. Your safety is my top priority. Please know that you matter, and there are people who want to help you right now.",
           resources: this.getEmergencyResources(),
-          isCrisis: true,
-          alertSent: true
+          isCrisis: true
         };
       }
 
@@ -222,8 +221,7 @@ export class AIService {
           type: 'crisis',
           message: "I'm concerned about what you're sharing. Your safety is important. Please consider reaching out to a crisis helpline or emergency services.",
           resources: this.getEmergencyResources(),
-          isCrisis: true,
-          alertSent: true
+          isCrisis: true
         };
       }
 
@@ -294,7 +292,6 @@ export class AIService {
         return {
           type: 'crisis',
           isCrisis: true,
-          alertSent: true,
           resources: this.getEmergencyResources()
         };
       }
@@ -316,7 +313,6 @@ export class AIService {
         return {
           type: 'crisis',
           isCrisis: true,
-          alertSent: true,
           resources: this.getEmergencyResources()
         };
       }

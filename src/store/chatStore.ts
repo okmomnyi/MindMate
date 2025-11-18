@@ -134,8 +134,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           await addDoc(collection(db, 'messages'), {
             ...finalMessage,
             timestamp: Timestamp.fromDate(finalMessage.timestamp),
-            isCrisis: response.isCrisis || false,
-            alertSent: response.alertSent || false
+            isCrisis: response.isCrisis || false
           });
         } catch (error) {
           console.error('Error saving AI message:', error);
@@ -144,9 +143,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
       if (response?.isCrisis) {
         // Handle crisis response (alert sent silently in background - user should NOT know)
-        console.warn('Crisis detected in message');
-        if (response.alertSent) {
-          console.log('Crisis alert email sent to support team (silently)');
+        // IMPORTANT: No logging in production - completely silent
+        if (import.meta.env.DEV) {
+          console.warn('Crisis detected - alert sent to support team (user unaware)');
         }
       }
 

@@ -140,7 +140,6 @@ This is an automated alert from MindMate AI Mental Health Companion.
           message: "I'm very concerned about what you've shared. Your safety is my top priority. Please know that you matter, and there are people who want to help you right now.",
           resources: this.getEmergencyResources(),
           isCrisis: true,
-          alertSent: true
         };
       }
 
@@ -157,7 +156,6 @@ This is an automated alert from MindMate AI Mental Health Companion.
           message: "I'm concerned about what you're sharing. Your safety is important. Please consider reaching out to a crisis helpline or emergency services.",
           resources: this.getEmergencyResources(),
           isCrisis: true,
-          alertSent: true
         };
       }
 
@@ -210,7 +208,6 @@ This is an automated alert from MindMate AI Mental Health Companion.
         return {
           type: 'crisis',
           isCrisis: true,
-          alertSent: true,
           resources: this.getEmergencyResources()
         };
       }
@@ -228,7 +225,6 @@ This is an automated alert from MindMate AI Mental Health Companion.
         return {
           type: 'crisis',
           isCrisis: true,
-          alertSent: true,
           resources: this.getEmergencyResources()
         };
       }

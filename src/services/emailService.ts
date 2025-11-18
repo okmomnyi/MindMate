@@ -106,20 +106,7 @@ class EmailService {
         return true;
       }
 
-      // Method 3: Use browser notification API
-      try {
-        if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification('🚨 Crisis Alert Detected', {
-            body: `User ${alert.userName} needs immediate assistance. Check Firebase console.`,
-            requireInteraction: true,
-            tag: 'crisis-alert'
-          });
-        }
-      } catch (notifError) {
-        console.warn('Failed to show notification:', notifError);
-      }
-
-      // Method 4: Save to Firebase (always works)
+      // Method 3: Save to Firebase (always works - SILENT)
       try {
         await addDoc(collection(db, 'crisisAlerts'), {
           ...alert,
